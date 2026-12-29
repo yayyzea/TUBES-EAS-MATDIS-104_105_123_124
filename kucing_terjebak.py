@@ -340,16 +340,15 @@ except OSError as error:
     st.error(f"File KB tidak dapat dibaca: {error}")
     st.stop()
 
-# Hitung jumlah kepala rule dari baris yang memuat operator :-.
-rule_headers = [
-    line for line in kb_content.splitlines()
-    if ":-" in line and not line.strip().startswith("%")
-]
+# Menghitung jumlah Rule inferensi
+jumlah_rule = len(RULES_UTAMA) + len(RULES_PENDUKUNG)
 
-# Tampilkan ringkasan kuantitatif KB.
+# Menampilkan ringkasan kuantitatif KB
 metric_col1, metric_col2 = st.columns(2)
+
 with metric_col1:
-    st.metric("Jumlah Rule", len(rule_headers))
+    st.metric("Jumlah Rule", jumlah_rule)
+
 with metric_col2:
     st.metric("Target Minimal Rule", 8)
 
