@@ -10,6 +10,7 @@
 # BAGIAN 1 - IMPORT LIBRARY
 # ---------------------------------------------------------------------
 from pathlib import Path
+from textwrap import dedent
 import re
 import streamlit as st
 from pyswip import Prolog
@@ -54,24 +55,14 @@ QUERY_LIST = [
         "description": "Mencari rumah yang berada di area padat dan berdekatan dengan rumah lain.",
     },
     {
-        "name": "Q2 - Jalur Masuk",
-        "query": "jalur_masuk(plafon_a, Komponen)",
-        "description": "Memeriksa komponen yang membentuk jalur masuk menuju plafon.",
-    },
-    {
-        "name": "Q3 - Ketertarikan Kucing",
-        "query": "tertarik_ke(kucing_1, Plafon)",
-        "description": "Mencari plafon yang memiliki sifat sesuai dengan ketertarikan kucing.",
-    },
-    {
-        "name": "Q4 - Jalur Keluar",
-        "query": "tanpa_jalur_keluar_mudah(Plafon)",
-        "description": "Memeriksa plafon yang sempit dan tertutup sehingga tidak memiliki jalur keluar mudah.",
-    },
-    {
         "name": "Q5 - Potensi Masuk",
         "query": "dapat_masuk(Kucing, Plafon)",
         "description": "Menguji apakah kucing dapat masuk ke plafon berdasarkan hubungan fakta dan rules.",
+    },
+    {
+        "name": "Q2 - Jalur Masuk",
+        "query": "jalur_masuk(plafon_a, Komponen)",
+        "description": "Memeriksa komponen yang membentuk jalur masuk menuju plafon.",
     },
     {
         "name": "Q6 - Kondisi Terjebak",
@@ -79,9 +70,19 @@ QUERY_LIST = [
         "description": "Menguji apakah kucing memenuhi seluruh kondisi untuk dinyatakan terjebak.",
     },
     {
+        "name": "Q3 - Ketertarikan Kucing",
+        "query": "tertarik_ke(kucing_1, Plafon)",
+        "description": "Mencari plafon yang memiliki sifat sesuai dengan ketertarikan kucing.",
+    },
+    {
         "name": "Q7 - Terlambat Disadari (Rantai 3 Langkah)",
         "query": "terlambat_disadari(Kucing, Plafon)",
         "description": "Menguji rantai dapat_masuk, terjebak, hingga terlambat_disadari.",
+    },
+    {
+        "name": "Q4 - Jalur Keluar",
+        "query": "tanpa_jalur_keluar_mudah(Plafon)",
+        "description": "Memeriksa plafon yang sempit dan tertutup sehingga tidak memiliki jalur keluar mudah.",
     },
     {
         "name": "Q8 - Kasus Selesai",
@@ -315,7 +316,7 @@ def run_query(prolog, query_text):
 # ---------------------------------------------------------------------
 # BAGIAN 10 - MEMUAT PROLOG DAN MENAMPILKAN STATUS KB
 # ---------------------------------------------------------------------
-st.title("Sistem Inferensi Kebijakan Berbasis First-Order Logic")
+st.title("ᓚᘏᗢ Sistem Inferensi Kebijakan Berbasis First-Order Logic") 
 st.caption("Kasus: Analisis Kucing Terjebak di Plafon Rumah - Kompleks Asdi Karya")
 
 try:
@@ -340,17 +341,48 @@ except OSError as error:
     st.error(f"File KB tidak dapat dibaca: {error}")
     st.stop()
 
-# Menghitung jumlah Rule inferensi
+# Menghapus komentar agar tidak ikut dihitung.
+kb_tanpa_komentar = re.sub(
+    r"%.*$", "", kb_content, flags=re.MULTILINE
+)
+
+# Menghitung jumlah predikat unik dalam Knowledge Base.
+daftar_predikat = set(
+    re.findall(
+        r"\b([a-z][A-Za-z0-9_]*)\s*\(",
+        kb_tanpa_komentar
+    )
+)
+jumlah_predikat = len(daftar_predikat)
+
+# Memisahkan pernyataan Prolog berdasarkan tanda titik.
+daftar_pernyataan = [
+    bagian.strip()
+    for bagian in kb_tanpa_komentar.split(".")
+    if bagian.strip()
+]
+
+# Menghitung fakta, tanpa memasukkan deklarasi dan Rules.
+jumlah_fakta = sum(
+    1 for pernyataan in daftar_pernyataan
+    if not pernyataan.startswith(":-")
+    and ":-" not in pernyataan
+)
+
+# Menghitung seluruh Rule utama dan pendukung.
 jumlah_rule = len(RULES_UTAMA) + len(RULES_PENDUKUNG)
 
-# Menampilkan ringkasan kuantitatif KB
-metric_col1, metric_col2 = st.columns(2)
+# Menampilkan tiga metrik dalam satu baris.
+metric_col1, metric_col2, metric_col3 = st.columns(3)
 
 with metric_col1:
-    st.metric("Jumlah Rule", jumlah_rule)
+    st.metric("Jumlah Predikat", jumlah_predikat)
 
 with metric_col2:
-    st.metric("Target Minimal Rule", 8)
+    st.metric("Jumlah Fakta", jumlah_fakta)
+
+with metric_col3:
+    st.metric("Jumlah Rule", jumlah_rule)
 
 # Sediakan tampilan file Prolog agar pengguna dapat memeriksa KB.
 with st.expander("Lihat isi prolog_kb.pl", expanded=False):
@@ -518,52 +550,200 @@ if st.button("JALANKAN QUERY KUSTOM", key="custom_query_button"):
             st.write(message)
 
 # ---------------------------------------------------------------------
-# BAGIAN 14 - REKOMENDASI KEBIJAKAN
+# BAGIAN 14 - RUANG LINGKUP MODEL
 # ---------------------------------------------------------------------
-st.header("4. Rekomendasi Kebijakan")
-st.markdown(
-    "Rekomendasi berikut diturunkan dari risiko dan hubungan yang "
-    "direpresentasikan di dalam Knowledge Base."
-)
-
-# Rekomendasi pertama menanggapi fakta tidak adanya pemeriksaan rutin.
-st.markdown(
-    "**1. Pemeriksaan plafon dan akses bangunan secara berkala.** "
-    "Penghuni perlu memeriksa area plafon, atap, dan celah bangunan "
-    "agar potensi jalur masuk hewan dapat diketahui lebih awal."
-)
-
-# Rekomendasi kedua menanggapi jalur masuk yang terbentuk dari celah terbuka.
-st.markdown(
-    "**2. Pengamanan celah dan jalur masuk bangunan.** "
-    "Celah terbuka pada atap atau komponen yang terhubung ke plafon "
-    "perlu ditutup atau diberi pelindung yang sesuai tanpa mengganggu ventilasi."
-)
-
-# Rekomendasi ketiga menanggapi alur pelaporan dan penanganan kejadian.
-st.markdown(
-    "**3. Prosedur pelaporan dan koordinasi evakuasi.** "
-    "Penghuni perlu segera melaporkan suara atau tanda keberadaan hewan "
-    "kepada petugas terkait agar pemeriksaan, evakuasi, dan pemeriksaan "
-    "kondisi hewan dapat dilakukan sesuai kebutuhan."
-)
-
-# ---------------------------------------------------------------------
-# BAGIAN 15 - CATATAN KETERBATASAN MODEL
-# ---------------------------------------------------------------------
-st.header("5. Keterbatasan Model")
+st.header("4. Ruang Lingkup Model")
 st.write(
-    "Hasil VALID berarti kesimpulan dapat diturunkan dari fakta dan rules "
-    "yang dimasukkan ke KB, bukan jaminan bahwa seluruh asumsi sesuai "
-    "dengan kondisi nyata. Model FOL ini belum menghitung probabilitas, "
-    "tingkat emosi, ketidakpastian informasi, atau perubahan kondisi "
-    "secara otomatis berdasarkan waktu."
+    "Model ini berfokus pada analisis kejadian kucing terjebak di plafon "
+    "rumah di Kompleks Asdi Karya menggunakan First-Order Logic (FOL). "
+    "Pemodelan mencakup hubungan antara kucing, penghuni, kondisi bangunan, "
+    "lingkungan, serta proses pelaporan dan penanganan oleh petugas Damkar. "
+    "Sistem menggunakan fakta dan aturan dalam Knowledge Base untuk "
+    "menjalankan delapan query inferensi, menguji tiga skenario World, "
+    "serta menerima query kustom. Hasil inferensi hanya berlaku berdasarkan "
+    "fakta dan aturan yang tersedia dalam Knowledge Base aktif."
 )
+
+# ---------------------------------------------------------------------
+# BAGIAN 15 - GLOSARIUM
+# ---------------------------------------------------------------------
+# Menyediakan penjelasan istilah Prolog dan inferensi
+# yang digunakan atau ditampilkan dalam antarmuka aplikasi.
+st.header("5. Glosarium")
+
+with st.expander("Glosarium", expanded=False):
+
+    st.markdown("""
+    **A**
+
+    **Akses Alternatif**  
+    Jalur evakuasi yang digunakan apabila akses utama tidak tersedia.
+
+    **Akses Utama**  
+    Jalur evakuasi yang diprioritaskan selama statusnya tersedia.
+
+    ---
+
+    **B**
+
+    **Binding Variabel**  
+    Nilai konkret yang diperoleh dari variabel setelah query berhasil dibuktikan melalui proses unifikasi. Contohnya, `Kucing = kucing_1`.
+
+    ---
+
+    **D**
+
+    **Dynamic Fact (Fakta Dinamis)**  
+    Fakta yang dapat ditambahkan atau dihapus ketika program berjalan. Dalam aplikasi ini, fakta dinamis digunakan untuk menyesuaikan kondisi kucing dan status akses berdasarkan skenario World.
+
+    ---
+    
+    **E**
+    
+    **Error**  
+    Status yang menunjukkan bahwa terjadi kesalahan ketika aplikasi memvalidasi atau menjalankan query, sehingga hasil pembuktian tidak dapat diperoleh.
+    
+    ---
+
+    **F**
+
+    **Fact (Fakta)**  
+    Informasi dasar yang disimpan dalam Knowledge Base dan digunakan sebagai dasar proses inferensi. Contohnya, `berada_di(kucing_1, plafon_a)`.
+
+    ---
+
+    **I**
+
+    **Inferensi**  
+    Proses penarikan kesimpulan berdasarkan fakta dan aturan yang terdapat dalam Knowledge Base.
+
+    ---
+
+    **K**
+
+    **Knowledge Base (KB)**  
+    Kumpulan fakta dan aturan yang menjadi sumber pengetahuan bagi sistem dalam melakukan inferensi. Pada aplikasi ini, Knowledge Base disimpan dalam file `prolog_kb.pl`.
+
+    **Kondisi Kucing**  
+    Keadaan kucing yang digunakan dalam pengujian skenario, yaitu `hidup` dan `tidak_bernyawa`. Kondisi ini memengaruhi penentuan tindakan penanganan.
+
+    ---
+
+    **M**
+
+    **Mesin Inferensi**  
+    Komponen yang memproses fakta, aturan, dan query untuk menentukan apakah suatu kesimpulan dapat dibuktikan. Dalam aplikasi ini, proses tersebut dijalankan menggunakan Prolog melalui PySwip.
+
+    ---
+
+    **P**
+
+    **Predikat**  
+    Simbol yang menyatakan sifat atau hubungan antarentitas dalam Knowledge Base. Contohnya, `berada_di/2`, `terjebak/2`, dan `menghuni/2`.
+
+    **Prolog**  
+    Bahasa pemrograman logika yang digunakan untuk menyimpan fakta, mendefinisikan aturan, dan melakukan pembuktian terhadap query.
+
+    ---
+
+    **Q**
+
+    **Query**  
+    Pertanyaan atau tujuan logis yang diajukan kepada Prolog untuk diperiksa apakah dapat dibuktikan berdasarkan Knowledge Base.
+
+    **Query Inferensi Wajib**  
+    Delapan query yang telah disediakan dalam aplikasi untuk menguji hasil penalaran, mulai dari identifikasi rumah rawan hingga penyelesaian kasus.
+
+    **Query Kustom**  
+    Query yang dimasukkan sendiri oleh pengguna untuk menguji fakta atau aturan lain yang tersedia dalam Knowledge Base. Query harus menggunakan predikat yang diizinkan oleh aplikasi.
+
+    ---
+
+    **R**
+
+    **Rule (Aturan)**  
+    Ketentuan logika yang menghubungkan sejumlah kondisi dengan suatu kesimpulan. Kesimpulan dapat diperoleh apabila seluruh kondisi pada aturan terpenuhi.
+
+    **Rule Utama**  
+    Delapan aturan inferensi yang ditampilkan pada halaman utama dan digunakan untuk merepresentasikan hubungan utama dalam kasus.
+
+    **Rule Pendukung**  
+    Dua aturan tambahan yang membantu proses penalaran, yaitu aturan pemilihan akses evakuasi dan penentuan tindakan penanganan.
+
+    **Rantai Inferensi**  
+    Urutan proses penarikan kesimpulan yang saling bergantung. Dalam aplikasi ini, rantai inferensi utama adalah `dapat_masuk → terjebak → terlambat_disadari`.
+
+    ---
+
+    **S**
+
+    **Skenario World**  
+    Kondisi simulasi yang digunakan untuk menguji pengaruh perubahan fakta terhadap hasil inferensi. Aplikasi menyediakan tiga skenario pengujian.
+
+    **Status KB**  
+    Informasi yang menunjukkan apakah file Knowledge Base berhasil dimuat oleh aplikasi dan siap digunakan untuk menjalankan query.
+
+    **Subgoal**  
+    Kondisi antara yang harus dibuktikan ketika Prolog menjalankan suatu aturan. Subgoal dapat membutuhkan pembuktian dari fakta maupun aturan lainnya.
+
+    ---
+
+    **T**
+
+    **Tidak Valid / Tidak Terbukti**  
+    Status yang menunjukkan bahwa Prolog tidak menemukan fakta atau rangkaian aturan yang cukup untuk membuktikan query pada Knowledge Base aktif. Status ini tidak otomatis membuktikan bahwa kejadian tersebut mustahil terjadi di dunia nyata.
+
+    **Tindakan Penanganan**  
+    Tindakan yang ditentukan berdasarkan kondisi kucing. Kucing yang tidak bernyawa diarahkan pada evakuasi bangkai, sedangkan kucing yang masih hidup diarahkan pada evakuasi dan pemeriksaan dokter hewan.
+
+    ---
+
+    **U**
+
+    **Unifikasi**  
+    Proses pencocokan dua term atau ekspresi logika dengan mencari substitusi variabel agar keduanya memiliki bentuk yang sama. Hasilnya dapat berupa binding variabel.
+
+    ---
+
+    **V**
+
+    **Valid**  
+    Status yang menunjukkan bahwa query berhasil dibuktikan berdasarkan fakta dan aturan dalam Knowledge Base yang sedang aktif.
+
+    **Variabel**  
+    Simbol yang mewakili nilai atau entitas yang belum ditentukan. Dalam query Prolog, variabel ditulis menggunakan huruf kapital, seperti `Kucing`, `Plafon`, dan `Rumah`.
+    
+    ---
+
+    **W**
+
+    **World 1 – Kondisi pada Berita**  
+    Skenario dasar yang menggambarkan kondisi kucing tidak bernyawa dengan akses utama dan akses alternatif tersedia.
+
+    **World 2 – Rescue Saat Kucing Masih Hidup**  
+    Skenario yang menggambarkan kondisi kucing masih hidup sehingga tindakan penanganannya berupa evakuasi dan pemeriksaan dokter hewan.
+
+    **World 3 – Menggunakan Akses Alternatif**  
+    Skenario yang menggambarkan kondisi kucing masih hidup ketika akses utama tidak tersedia sehingga sistem memilih akses alternatif.
+
+    ---
+
+    **Catatan:** Status VALID menunjukkan keberhasilan pembuktian berdasarkan Knowledge Base, bukan jaminan bahwa kesimpulan tersebut sepenuhnya menggambarkan kondisi nyata.
+    
+    """)
 
 # ---------------------------------------------------------------------
 # BAGIAN 16 - INFORMASI PENUTUP
 # ---------------------------------------------------------------------
-st.caption(
-    "Aplikasi demonstrasi EAS - Matematika Diskrit FOL dan PySwip. "
-    "Pastikan fakta berlabel asumsi dibedakan dari fakta yang bersumber berita."
+st.markdown(
+    """
+    <div style="font-size: 0.875rem; opacity: 0.6;">
+        Aplikasi demonstrasi EAS - Matematika Diskrit FOL dan PySwip. 
+        Pastikan fakta berlabel asumsi dibedakan dari fakta yang bersumber berita.
+    </div>
+    <div style="text-align: center; font-size: 0.875rem;  margin-top: 125px;">
+        ᓚᘏᗢ
+    </div>
+    """,
+    unsafe_allow_html=True,
 )
