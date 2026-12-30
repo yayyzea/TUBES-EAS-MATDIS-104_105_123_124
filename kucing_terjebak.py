@@ -98,32 +98,32 @@ RULES_UTAMA = [
         "penjelasan": "Rumah dikategorikan rawan jika berada di area padat dan berdekatan dengan rumah lain."
     },
     {
-        "nama": "Rule 2 - Jalur Masuk",
+        "nama": "Rule 5 - Jalur Masuk",
         "kepala": "jalur_masuk(Plafon, Komponen)",
         "penjelasan": "Jalur masuk terbentuk jika plafon terhubung ke komponen bercelah yang terhubung ke area luar."
     },
     {
-        "nama": "Rule 3 - Ketertarikan Kucing",
+        "nama": "Rule 2 - Ketertarikan Kucing",
         "kepala": "tertarik_ke(Kucing, Plafon)",
         "penjelasan": "Kucing tertarik ke plafon jika karakteristik plafon sesuai dengan sifat yang menarik kucing."
     },
     {
-        "nama": "Rule 4 - Tidak Ada Jalur Keluar Mudah",
+        "nama": "Rule 6 - Tidak Ada Jalur Keluar Mudah",
         "kepala": "tanpa_jalur_keluar_mudah(Plafon)",
         "penjelasan": "Plafon dianggap sulit menjadi jalur keluar jika kondisinya sempit dan tertutup."
     },
     {
-        "nama": "Rule 5 - Potensi Masuk",
+        "nama": "Rule 3 - Potensi Masuk",
         "kepala": "dapat_masuk(Kucing, Plafon)",
         "penjelasan": "Kucing dapat masuk jika berada di area tersebut, rumah rawan, jalur masuk tersedia, dan plafon menarik bagi kucing."
     },
     {
-        "nama": "Rule 6 - Kondisi Terjebak",
+        "nama": "Rule 7 - Kondisi Terjebak",
         "kepala": "terjebak(Kucing, Plafon)",
         "penjelasan": "Kucing dinyatakan terjebak jika sudah masuk, berada di plafon, dan tidak menemukan jalur keluar mudah."
     },
     {
-        "nama": "Rule 7 - Terlambat Disadari",
+        "nama": "Rule 4 - Terlambat Disadari",
         "kepala": "terlambat_disadari(Kucing, Plafon)",
         "penjelasan": "Kejadian terlambat disadari jika kucing terjebak dan penghuni tidak menyadari risiko serta tidak memeriksa plafon."
     },
